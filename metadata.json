@@ -1,0 +1,6 @@
+{
+  "name": "PHONE CLEANER 2027",
+  "description": "Smart storage analyzer, duplicate photo finder, battery & device monitor, and native Android Kotlin/Compose cleaner companion.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

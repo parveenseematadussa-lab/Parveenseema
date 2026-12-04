@@ -1,0 +1,470 @@
+import JSZip from 'jszip';
+
+export interface AndroidSourceFile {
+  path: string;
+  language: 'kotlin' | 'xml' | 'gradle';
+  content: string;
+}
+
+export const ANDROID_PROJECT_FILES: AndroidSourceFile[] = [
+  {
+    path: 'app/build.gradle.kts',
+    language: 'gradle',
+    content: `plugins {
+    id("com.android.application")
+    id("org.jetbrains.kotlin.android")
+    id("org.jetbrains.kotlin.plugin.compose")
+    id("com.google.devtools.ksp")
+}
+
+android {
+    namespace = "com.phonecleaner2027.app"
+    compileSdk = 35
+
+    defaultConfig {
+        applicationId = "com.phonecleaner2027.app"
+        minSdk = 26
+        targetSdk = 35
+        versionCode = 1
+        versionName = "1.0.0"
+
+        testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+    }
+
+    buildTypes {
+        release {
+            isMinifyEnabled = true
+            isShrinkResources = true
+            proguardFiles(
+                getDefaultProguardFile("proguard-android-optimize.txt"),
+                "proguard-rules.pro"
+            )
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility = JavaVersion.VERSION_17
+        targetCompatibility = JavaVersion.VERSION_17
+    }
+    kotlinOptions {
+        jvmTarget = "17"
+    }
+    buildFeatures {
+        compose = true
+    }
+}
+
+dependencies {
+    implementation(platform("androidx.compose:compose-bom:2025.02.00"))
+    implementation("androidx.compose.ui:ui")
+    implementation("androidx.compose.material3:material3")
+    implementation("androidx.compose.material:material-icons-extended")
+    implementation("androidx.activity:activity-compose:1.10.0")
+    implementation("androidx.lifecycle:lifecycle-viewmodel-compose:2.8.7")
+    implementation("androidx.navigation:navigation-compose:2.8.7")
+    implementation("androidx.documentfile:documentfile:1.0.1")
+
+    // Kotlin Coroutines
+    implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.9.0")
+
+    // Room Database
+    implementation("androidx.room:room-runtime:2.6.1")
+    implementation("androidx.room:room-ktx:2.6.1")
+    ksp("androidx.room:room-compiler:2.6.1")
+}`,
+  },
+  {
+    path: 'app/src/main/AndroidManifest.xml',
+    language: 'xml',
+    content: `<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <!-- Scoped media permissions (Android 13+) -->
+    <uses-permission android:name="android.permission.READ_MEDIA_IMAGES" />
+    <uses-permission android:name="android.permission.READ_MEDIA_VIDEO" />
+    <uses-permission android:name="android.permission.READ_MEDIA_AUDIO" />
+
+    <!-- Legacy read permission capped at Android 12L (API 32) -->
+    <uses-permission
+        android:name="android.permission.READ_EXTERNAL_STORAGE"
+        android:maxSdkVersion="32" />
+
+    <!-- User-confirmed uninstall intent only (never silent uninstall) -->
+    <uses-permission android:name="android.permission.REQUEST_DELETE_PACKAGES" />
+
+    <application
+        android:allowBackup="false"
+        android:label="@string/app_name"
+        android:supportsRtl="true"
+        android:theme="@style/Theme.PhoneCleaner2027">
+        <activity
+            android:name=".MainActivity"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity>
+    </application>
+</manifest>`,
+  },
+  {
+    path: 'app/src/main/java/com/phonecleaner2027/app/data/local/CleaningHistoryEntity.kt',
+    language: 'kotlin',
+    content: `package com.phonecleaner2027.app.data.local
+
+import androidx.room.Entity
+import androidx.room.PrimaryKey
+
+@Entity(tableName = "cleaning_history")
+data class CleaningHistoryEntity(
+    @PrimaryKey(autoGenerate = true) val id: Long = 0,
+    val timestampMillis: Long,
+    val scanType: String,
+    val totalFilesScanned: Int,
+    val junkFilesIdentified: Int,
+    val recoverableBytes: Long,
+    val recoveredBytes: Long,
+    val filesDeleted: Int,
+    val durationMillis: Long
+)`,
+  },
+  {
+    path: 'app/src/main/java/com/phonecleaner2027/app/data/local/CleaningHistoryDao.kt',
+    language: 'kotlin',
+    content: `package com.phonecleaner2027.app.data.local
+
+import androidx.room.Dao
+import androidx.room.Insert
+import androidx.room.OnConflictStrategy
+import androidx.room.Query
+import kotlinx.coroutines.flow.Flow
+
+@Dao
+interface CleaningHistoryDao {
+    @Query("SELECT * FROM cleaning_history ORDER BY timestampMillis DESC")
+    fun observeAll(): Flow<List<CleaningHistoryEntity>>
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun insert(record: CleaningHistoryEntity): Long
+
+    @Query("DELETE FROM cleaning_history")
+    suspend fun clearAll()
+}`,
+  },
+  {
+    path: 'app/src/main/java/com/phonecleaner2027/app/data/local/AppDatabase.kt',
+    language: 'kotlin',
+    content: `package com.phonecleaner2027.app.data.local
+
+import android.content.Context
+import androidx.room.Database
+import androidx.room.Room
+import androidx.room.RoomDatabase
+
+@Database(entities = [CleaningHistoryEntity::class], version = 1, exportSchema = false)
+abstract class AppDatabase : RoomDatabase() {
+    abstract fun cleaningHistoryDao(): CleaningHistoryDao
+
+    companion object {
+        @Volatile
+        private var INSTANCE: AppDatabase? = null
+
+        fun getInstance(context: Context): AppDatabase {
+            return INSTANCE ?: synchronized(this) {
+                Room.databaseBuilder(
+                    context.applicationContext,
+                    AppDatabase::class.java,
+                    "phone_cleaner_2027.db"
+                ).build().also { INSTANCE = it }
+            }
+        }
+    }
+}`,
+  },
+  {
+    path: 'app/src/main/java/com/phonecleaner2027/app/data/repository/StorageScannerRepository.kt',
+    language: 'kotlin',
+    content: `package com.phonecleaner2027.app.data.repository
+
+import android.content.ContentUris
+import android.content.Context
+import android.net.Uri
+import android.provider.MediaStore
+import androidx.documentfile.provider.DocumentFile
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import java.security.MessageDigest
+
+data class ScannedMediaItem(
+    val uri: Uri,
+    val name: String,
+    val sizeBytes: Long,
+    val dateModifiedMillis: Long,
+    val mimeType: String,
+    val sha256: String? = null
+)
+
+class StorageScannerRepository(private val context: Context) {
+
+    suspend fun scanSafDirectory(treeUri: Uri): List<ScannedMediaItem> = withContext(Dispatchers.IO) {
+        val root = DocumentFile.fromTreeUri(context, treeUri) ?: return@withContext emptyList()
+        val results = mutableListOf<ScannedMediaItem>()
+        traverseSaf(root, results)
+        results
+    }
+
+    private fun traverseSaf(dir: DocumentFile, out: MutableList<ScannedMediaItem>) {
+        for (doc in dir.listFiles()) {
+            if (doc.isDirectory) {
+                traverseSaf(doc, out)
+            } else if (doc.isFile) {
+                val name = doc.name ?: continue
+                out.add(
+                    ScannedMediaItem(
+                        uri = doc.uri,
+                        name = name,
+                        sizeBytes = doc.length(),
+                        dateModifiedMillis = doc.lastModified(),
+                        mimeType = doc.type ?: "application/octet-stream"
+                    )
+                )
+            }
+        }
+    }
+
+    suspend fun findDuplicatePhotosViaMediaStore(): Map<String, List<ScannedMediaItem>> =
+        withContext(Dispatchers.IO) {
+            val projection = arrayOf(
+                MediaStore.Images.Media._ID,
+                MediaStore.Images.Media.DISPLAY_NAME,
+                MediaStore.Images.Media.SIZE,
+                MediaStore.Images.Media.DATE_MODIFIED,
+                MediaStore.Images.Media.MIME_TYPE
+            )
+            val buckets = HashMap<Long, MutableList<ScannedMediaItem>>()
+
+            context.contentResolver.query(
+                MediaStore.Images.Media.EXTERNAL_CONTENT_URI,
+                projection,
+                null,
+                null,
+                null
+            )?.use { cursor ->
+                val idCol = cursor.getColumnIndexOrThrow(MediaStore.Images.Media._ID)
+                val nameCol = cursor.getColumnIndexOrThrow(MediaStore.Images.Media.DISPLAY_NAME)
+                val sizeCol = cursor.getColumnIndexOrThrow(MediaStore.Images.Media.SIZE)
+                val dateCol = cursor.getColumnIndexOrThrow(MediaStore.Images.Media.DATE_MODIFIED)
+                val mimeCol = cursor.getColumnIndexOrThrow(MediaStore.Images.Media.MIME_TYPE)
+
+                while (cursor.moveToNext()) {
+                    val size = cursor.getLong(sizeCol)
+                    if (size <= 0L) continue
+                    val id = cursor.getLong(idCol)
+                    val uri = ContentUris.withAppendedId(
+                        MediaStore.Images.Media.EXTERNAL_CONTENT_URI,
+                        id
+                    )
+                    val item = ScannedMediaItem(
+                        uri = uri,
+                        name = cursor.getString(nameCol) ?: "image",
+                        sizeBytes = size,
+                        dateModifiedMillis = cursor.getLong(dateCol) * 1000L,
+                        mimeType = cursor.getString(mimeCol) ?: "image/*"
+                    )
+                    buckets.getOrPut(size) { mutableListOf() }.add(item)
+                }
+            }
+
+            // Compute SHA-256 only for size collisions to save CPU on budget Android devices
+            val duplicates = LinkedHashMap<String, MutableList<ScannedMediaItem>>()
+            for ((_, sameSizeItems) in buckets) {
+                if (sameSizeItems.size < 2) continue
+                for (item in sameSizeItems) {
+                    val hash = sha256OfUri(item.uri) ?: continue
+                    duplicates.getOrPut(hash) { mutableListOf() }.add(item.copy(sha256 = hash))
+                }
+            }
+            duplicates.filterValues { it.size > 1 }
+        }
+
+    private fun sha256OfUri(uri: Uri): String? {
+        return try {
+            val digest = MessageDigest.getInstance("SHA-256")
+            context.contentResolver.openInputStream(uri)?.use { stream ->
+                val buffer = ByteArray(8192)
+                var read: Int
+                while (stream.read(buffer).also { read = it } != -1) {
+                    digest.update(buffer, 0, read)
+                }
+            }
+            digest.digest().joinToString("") { "%02x".format(it) }
+        } catch (_: Exception) {
+            null
+        }
+    }
+}`,
+  },
+  {
+    path: 'app/src/main/java/com/phonecleaner2027/app/data/repository/DeviceInfoRepository.kt',
+    language: 'kotlin',
+    content: `package com.phonecleaner2027.app.data.repository
+
+import android.app.ActivityManager
+import android.content.Context
+import android.content.Intent
+import android.content.IntentFilter
+import android.os.BatteryManager
+import android.os.Build
+import android.os.Environment
+import android.os.StatFs
+import android.provider.Settings
+import androidx.core.net.toUri
+
+data class NativeDeviceSnapshot(
+    val totalStorageBytes: Long,
+    val availableStorageBytes: Long,
+    val totalRamBytes: Long,
+    val availableRamBytes: Long,
+    val batteryPercent: Int,
+    val isCharging: Boolean,
+    val batteryTempCelsius: Float?,
+    val deviceModel: String,
+    val androidVersion: String
+)
+
+class DeviceInfoRepository(private val context: Context) {
+
+    fun captureSnapshot(): NativeDeviceSnapshot {
+        val stat = StatFs(Environment.getDataDirectory().path)
+        val totalStorage = stat.totalBytes
+        val availableStorage = stat.availableBytes
+
+        val am = context.getSystemService(Context.ACTIVITY_SERVICE) as ActivityManager
+        val memInfo = ActivityManager.MemoryInfo()
+        am.getMemoryInfo(memInfo)
+
+        val batteryIntent = context.registerReceiver(
+            null,
+            IntentFilter(Intent.ACTION_BATTERY_CHANGED)
+        )
+        val level = batteryIntent?.getIntExtra(BatteryManager.EXTRA_LEVEL, -1) ?: -1
+        val scale = batteryIntent?.getIntExtra(BatteryManager.EXTRA_SCALE, 100) ?: 100
+        val percent = if (level >= 0 && scale > 0) (level * 100) / scale else 0
+        val status = batteryIntent?.getIntExtra(BatteryManager.EXTRA_STATUS, -1) ?: -1
+        val charging = status == BatteryManager.BATTERY_STATUS_CHARGING ||
+            status == BatteryManager.BATTERY_STATUS_FULL
+        val rawTemp = batteryIntent?.getIntExtra(BatteryManager.EXTRA_TEMPERATURE, Int.MIN_VALUE)
+        val tempC = if (rawTemp != null && rawTemp != Int.MIN_VALUE) rawTemp / 10f else null
+
+        return NativeDeviceSnapshot(
+            totalStorageBytes = totalStorage,
+            availableStorageBytes = availableStorage,
+            totalRamBytes = memInfo.totalMem,
+            availableRamBytes = memInfo.availMem,
+            batteryPercent = percent,
+            isCharging = charging,
+            batteryTempCelsius = tempC,
+            deviceModel = "\${Build.MANUFACTURER} \${Build.MODEL}",
+            androidVersion = "Android \${Build.VERSION.RELEASE} (API \${Build.VERSION.SDK_INT})"
+        )
+    }
+
+    fun openAppDetailsIntent(packageName: String) {
+        val intent = Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS).apply {
+            data = "package:\$packageName".toUri()
+            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        }
+        context.startActivity(intent)
+    }
+
+    fun requestUninstallIntent(packageName: String) {
+        val intent = Intent(Intent.ACTION_DELETE).apply {
+            data = "package:\$packageName".toUri()
+            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        }
+        context.startActivity(intent)
+    }
+}`,
+  },
+  {
+    path: 'app/src/main/java/com/phonecleaner2027/app/ui/theme/Theme.kt',
+    language: 'kotlin',
+    content: `package com.phonecleaner2027.app.ui.theme
+
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.darkColorScheme
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.graphics.Color
+
+private val CleanerDarkColorScheme = darkColorScheme(
+    primary = Color(0xFF06B6D4),
+    secondary = Color(0xFF2563EB),
+    tertiary = Color(0xFF7C3AED),
+    background = Color(0xFF060B17),
+    surface = Color(0xFF0D1528),
+    surfaceVariant = Color(0xFF131E36),
+    onBackground = Color(0xFFF1F5F9),
+    onSurface = Color(0xFFF1F5F9)
+)
+
+@Composable
+fun PhoneCleaner2027Theme(content: @Composable () -> Unit) {
+    MaterialTheme(
+        colorScheme = CleanerDarkColorScheme,
+        content = content
+    )
+}`,
+  },
+  {
+    path: 'app/src/main/res/values/strings.xml',
+    language: 'xml',
+    content: `<resources>
+    <string name="app_name">PHONE CLEANER 2027</string>
+    <string name="clean_now">CLEAN NOW</string>
+    <string name="storage_analysis">Storage Analysis</string>
+    <string name="duplicate_photos">Duplicate Photos</string>
+    <string name="battery_monitor">Battery Monitor</string>
+    <string name="ram_device">RAM &amp; Device</string>
+    <string name="app_manager">App Manager</string>
+</resources>`,
+  },
+  {
+    path: 'app/src/main/res/values-hi/strings.xml',
+    language: 'xml',
+    content: `<resources>
+    <string name="app_name">फोन क्लीनर 2027</string>
+    <string name="clean_now">अभी क्लीन करें</string>
+    <string name="storage_analysis">स्टोरेज विश्लेषण</string>
+    <string name="duplicate_photos">डुप्लीकेट फ़ोटो</string>
+    <string name="battery_monitor">बैटरी मॉनिटर</string>
+    <string name="ram_device">RAM और डिवाइस</string>
+    <string name="app_manager">ऐप मैनेजर</string>
+</resources>`,
+  },
+];
+
+export async function downloadAndroidProjectZip(): Promise<void> {
+  const zip = new JSZip();
+  const root = zip.folder('phone-cleaner-2027-android');
+  if (!root) return;
+
+  for (const file of ANDROID_PROJECT_FILES) {
+    root.file(file.path, file.content);
+  }
+
+  root.file(
+    'README.md',
+    `# PHONE CLEANER 2027 — Native Android Project\n\nOpen this folder in Android Studio Ladybug / Meerkat (JDK 17, compileSdk 35).\nUses Jetpack Compose, Material 3, Room Database, Kotlin Coroutines, MediaStore, and Storage Access Framework (SAF).\n`
+  );
+
+  const blob = await zip.generateAsync({ type: 'blob' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = 'phone-cleaner-2027-android.zip';
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  URL.revokeObjectURL(url);
+}
