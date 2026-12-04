@@ -2,7 +2,7 @@ import JSZip from 'jszip';
 
 export interface AndroidSourceFile {
   path: string;
-  language: 'kotlin' | 'xml' | 'gradle';
+  language: 'kotlin' | 'xml' | 'gradle' | 'yaml';
   content: string;
 }
 
@@ -442,6 +442,250 @@ fun PhoneCleaner2027Theme(content: @Composable () -> Unit) {
     <string name="app_manager">ऐप मैनेजर</string>
 </resources>`,
   },
+  {
+    path: 'app/src/main/res/values/themes.xml',
+    language: 'xml',
+    content: `<resources>
+    <style name="Theme.PhoneCleaner2027" parent="android:Theme.Material.NoActionBar">
+        <item name="android:statusBarColor">#060B17</item>
+        <item name="android:navigationBarColor">#060B17</item>
+    </style>
+</resources>`,
+  },
+  {
+    path: 'app/src/main/java/com/phonecleaner2027/app/MainActivity.kt',
+    language: 'kotlin',
+    content: `package com.phonecleaner2027.app
+
+import android.os.Bundle
+import androidx.activity.ComponentActivity
+import androidx.activity.compose.setContent
+import androidx.activity.enableEdgeToEdge
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import com.phonecleaner2027.app.data.repository.DeviceInfoRepository
+import com.phonecleaner2027.app.data.repository.NativeDeviceSnapshot
+import com.phonecleaner2027.app.ui.theme.PhoneCleaner2027Theme
+
+class MainActivity : ComponentActivity() {
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        enableEdgeToEdge()
+        setContent {
+            PhoneCleaner2027Theme {
+                Surface(
+                    modifier = Modifier.fillMaxSize(),
+                    color = MaterialTheme.colorScheme.background
+                ) {
+                    PhoneCleanerHomeScreen()
+                }
+            }
+        }
+    }
+}
+
+@Composable
+fun PhoneCleanerHomeScreen() {
+    val context = LocalContext.current
+    val repo = remember { DeviceInfoRepository(context) }
+    var snapshot by remember { mutableStateOf(repo.captureSnapshot()) }
+
+    val usedStorageBytes = (snapshot.totalStorageBytes - snapshot.availableStorageBytes).coerceAtLeast(0L)
+    val usedGb = usedStorageBytes / (1024f * 1024f * 1024f)
+    val totalGb = snapshot.totalStorageBytes / (1024f * 1024f * 1024f)
+
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .statusBarsPadding()
+            .padding(20.dp),
+        verticalArrangement = Arrangement.spacedBy(16.dp)
+    ) {
+        Text(
+            text = stringResource(id = R.string.app_name),
+            style = MaterialTheme.typography.headlineSmall,
+            fontWeight = FontWeight.Bold,
+            color = Color(0xFF06B6D4)
+        )
+        Text(
+            text = "\${snapshot.deviceModel} · \${snapshot.androidVersion}",
+            style = MaterialTheme.typography.bodySmall,
+            color = Color(0xFF94A3B8)
+        )
+
+        Card(
+            shape = RoundedCornerShape(24.dp),
+            colors = CardDefaults.cardColors(containerColor = Color(0xFF0D1528)),
+            modifier = Modifier.fillMaxWidth()
+        ) {
+            Column(modifier = Modifier.padding(20.dp)) {
+                Text(
+                    text = stringResource(id = R.string.storage_analysis),
+                    style = MaterialTheme.typography.titleMedium,
+                    color = Color.White
+                )
+                Spacer(modifier = Modifier.height(8.dp))
+                Text(
+                    text = String.format("%.1f GB / %.1f GB", usedGb, totalGb),
+                    style = MaterialTheme.typography.headlineMedium,
+                    fontWeight = FontWeight.Bold,
+                    color = Color.White
+                )
+            }
+        }
+
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            MetricTile(
+                title = "Battery",
+                value = "\${snapshot.batteryPercent}%",
+                subtitle = snapshot.batteryTempCelsius?.let { String.format("%.1f °C", it) } ?: "—",
+                modifier = Modifier.weight(1f)
+            )
+            MetricTile(
+                title = "RAM",
+                value = String.format("%.1f GB", snapshot.totalRamBytes / (1024f * 1024f * 1024f)),
+                subtitle = String.format("%.1f GB free", snapshot.availableRamBytes / (1024f * 1024f * 1024f)),
+                modifier = Modifier.weight(1f)
+            )
+        }
+
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .weight(1f),
+            contentAlignment = Alignment.Center
+        ) {
+            Button(
+                onClick = { snapshot = repo.captureSnapshot() },
+                shape = CircleShape,
+                contentPadding = PaddingValues(0.dp),
+                colors = ButtonDefaults.buttonColors(containerColor = Color.Transparent),
+                modifier = Modifier
+                    .size(148.dp)
+                    .clip(CircleShape)
+                    .background(
+                        Brush.linearGradient(
+                            listOf(Color(0xFF2563EB), Color(0xFF06B6D4), Color(0xFF7C3AED))
+                        )
+                    )
+            ) {
+                Text(
+                    text = stringResource(id = R.string.clean_now),
+                    fontWeight = FontWeight.ExtraBold,
+                    color = Color.White
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun MetricTile(title: String, value: String, subtitle: String, modifier: Modifier = Modifier) {
+    Card(
+        shape = RoundedCornerShape(20.dp),
+        colors = CardDefaults.cardColors(containerColor = Color(0xFF0D1528)),
+        modifier = modifier
+    ) {
+        Column(modifier = Modifier.padding(16.dp)) {
+            Text(text = title, style = MaterialTheme.typography.labelMedium, color = Color(0xFF94A3B8))
+            Spacer(modifier = Modifier.height(6.dp))
+            Text(text = value, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold, color = Color.White)
+            Text(text = subtitle, style = MaterialTheme.typography.bodySmall, color = Color(0xFF06B6D4))
+        }
+    }
+}`,
+  },
+  {
+    path: 'build.gradle.kts',
+    language: 'gradle',
+    content: `plugins {
+    id("com.android.application") version "8.7.3" apply false
+    id("org.jetbrains.kotlin.android") version "2.1.0" apply false
+    id("org.jetbrains.kotlin.plugin.compose") version "2.1.0" apply false
+    id("com.google.devtools.ksp") version "2.1.0-1.0.29" apply false
+}`,
+  },
+  {
+    path: 'settings.gradle.kts',
+    language: 'gradle',
+    content: `pluginManagement {
+    repositories {
+        google()
+        mavenCentral()
+        gradlePluginPortal()
+    }
+}
+dependencyResolutionManagement {
+    repositoriesMode.set(RepositoriesMode.FAIL_ON_PROJECT_REPOS)
+    repositories {
+        google()
+        mavenCentral()
+    }
+}
+rootProject.name = "PhoneCleaner2027"
+include(":app")`,
+  },
+  {
+    path: 'gradle.properties',
+    language: 'gradle',
+    content: `org.gradle.jvmargs=-Xmx2048m -Dfile.encoding=UTF-8
+android.useAndroidX=true
+kotlin.code.style=official
+android.nonTransitiveRClass=true`,
+  },
+  {
+    path: 'app/proguard-rules.pro',
+    language: 'gradle',
+    content: `-keep class com.phonecleaner2027.app.data.local.** { *; }`,
+  },
+  {
+    path: '.github/workflows/build-apk.yml',
+    language: 'yaml',
+    content: `name: Build Android APK
+
+on:
+  push:
+    branches: [ "main" ]
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          java-version: '17'
+          distribution: 'temurin'
+      - name: Setup Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.10.2'
+      - name: Build Debug APK
+        run: gradle :app:assembleDebug
+      - name: Upload APK Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: PHONE-CLEANER-2027-debug-apk
+          path: app/build/outputs/apk/debug/app-debug.apk`,
+  },
 ];
 
 export async function downloadAndroidProjectZip(): Promise<void> {
@@ -455,7 +699,7 @@ export async function downloadAndroidProjectZip(): Promise<void> {
 
   root.file(
     'README.md',
-    `# PHONE CLEANER 2027 — Native Android Project\n\nOpen this folder in Android Studio Ladybug / Meerkat (JDK 17, compileSdk 35).\nUses Jetpack Compose, Material 3, Room Database, Kotlin Coroutines, MediaStore, and Storage Access Framework (SAF).\n`
+    `# PHONE CLEANER 2027 — Native Android Project\n\n## Option 1: Android Studio\n1. Open this folder in Android Studio (JDK 17, compileSdk 35).\n2. Click Build > Build Bundle(s) / APK(s) > Build APK(s).\n\n## Option 2: GitHub Actions (No Local Android Studio Required)\n1. Push these files to a GitHub repository.\n2. Open the Actions tab and download the compiled PHONE-CLEANER-2027-debug-apk artifact.\n`
   );
 
   const blob = await zip.generateAsync({ type: 'blob' });

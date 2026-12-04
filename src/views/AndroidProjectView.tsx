@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Download, Copy, Check, FileCode2 } from 'lucide-react';
+import { Download, Copy, Check, FileCode2, Info } from 'lucide-react';
 import { Language } from '../types';
 import { getT } from '../i18n/translations';
 import {
@@ -43,6 +43,41 @@ export const AndroidProjectView: React.FC<AndroidProjectViewProps> = ({ lang }) 
           <Download className="h-4 w-4" />
           {t.common.downloadZip}
         </button>
+      </div>
+
+      {/* Honest APK Build & Install Guide */}
+      <div className="rounded-3xl bg-white dark:bg-[#0D1528] border border-slate-200 dark:border-slate-800 p-6 space-y-4">
+        <div className="flex items-start gap-3">
+          <Info className="h-5 w-5 text-cyan-500 shrink-0 mt-0.5" />
+          <div>
+            <h3 className="text-base font-semibold text-slate-900 dark:text-white">
+              {t.android.apkNoticeTitle}
+            </h3>
+            <p className="mt-1 text-sm leading-relaxed text-slate-600 dark:text-slate-300">
+              {t.android.apkNoticeBody}
+            </p>
+          </div>
+        </div>
+        <ol className="space-y-2.5 pt-1 text-sm text-slate-600 dark:text-slate-300">
+          <li className="flex items-start gap-3">
+            <span className="font-mono text-xs font-semibold text-cyan-600 dark:text-cyan-400 mt-0.5 tabular-nums">
+              01.
+            </span>
+            <span>{t.android.step1}</span>
+          </li>
+          <li className="flex items-start gap-3">
+            <span className="font-mono text-xs font-semibold text-cyan-600 dark:text-cyan-400 mt-0.5 tabular-nums">
+              02.
+            </span>
+            <span>{t.android.step2}</span>
+          </li>
+          <li className="flex items-start gap-3">
+            <span className="font-mono text-xs font-semibold text-cyan-600 dark:text-cyan-400 mt-0.5 tabular-nums">
+              03.
+            </span>
+            <span>{t.android.step3}</span>
+          </li>
+        </ol>
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">

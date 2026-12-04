@@ -187,8 +187,13 @@ export const translations = {
       ],
     },
     android: {
-      title: 'Native Android Studio Project (Kotlin + Jetpack Compose)',
-      subtitle: 'Production-structured Kotlin source files with Room Database, Kotlin Coroutines, MediaStore, SAF, and Google Play release configuration.',
+      title: 'Native Android Project & APK Builder',
+      subtitle: 'Complete Kotlin + Jetpack Compose + Room + Coroutines project ready for APK generation and Google Play.',
+      apkNoticeTitle: 'How to Get the Installable Android APK',
+      apkNoticeBody: 'A compiled .apk binary requires the Android SDK and Gradle JDK 17, which are not available inside a browser sandbox. Download the complete Android Studio ZIP below to build a signed or debug APK immediately.',
+      step1: 'Android Studio: Unzip, open project, then choose Build > Build APK(s).',
+      step2: 'GitHub Actions: Push the unzipped folder to GitHub—the included workflow builds and attaches app-debug.apk automatically.',
+      step3: 'Instant Android Web Install: On Android Chrome, tap Menu (⋮) > Add to Home screen to use PHONE CLEANER 2027 full-screen now.',
     },
   },
   hi: {
@@ -377,8 +382,13 @@ export const translations = {
       ],
     },
     android: {
-      title: 'नेटिव एंड्रॉइड स्टूडियो प्रोजेक्ट (Kotlin + Jetpack Compose)',
-      subtitle: 'Room डेटाबेस, Kotlin Coroutines, MediaStore, SAF और Google Play रिलीज़ कॉन्फ़िगरेशन के साथ पूर्ण सोर्स कोड।',
+      title: 'नेटिव एंड्रॉइड प्रोजेक्ट और APK बिल्डर',
+      subtitle: 'APK बनाने और Google Play रिलीज़ के लिए तैयार पूर्ण Kotlin + Jetpack Compose + Room प्रोजेक्ट।',
+      apkNoticeTitle: 'इंस्टॉल करने योग्य Android APK कैसे प्राप्त करें',
+      apkNoticeBody: 'असली .apk फ़ाइल कम्पाइल करने के लिए Android SDK और Gradle JDK 17 की आवश्यकता होती है, जो वेब ब्राउज़र में उपलब्ध नहीं होते। तुरंत APK बनाने के लिए नीचे से पूरा Android Studio ZIP डाउनलोड करें।',
+      step1: 'Android Studio: फ़ाइल अनज़िप करें, प्रोजेक्ट खोलें और Build > Build APK(s) पर क्लिक करें।',
+      step2: 'GitHub Actions: अनज़िप फ़ोल्डर को GitHub पर अपलोड करें—इसमें शामिल वर्कफ़्लो अपने आप app-debug.apk बना देगा।',
+      step3: 'तुरंत मोबाइल पर चलाएं: Android Chrome में मेनू (⋮) > Add to Home screen दबाकर अभी फुल-स्क्रीन ऐप के रूप में उपयोग करें।',
     },
   },
 } as const;
