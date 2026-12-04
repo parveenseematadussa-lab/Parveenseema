@@ -477,7 +477,6 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.phonecleaner2027.app.data.repository.DeviceInfoRepository
-import com.phonecleaner2027.app.data.repository.NativeDeviceSnapshot
 import com.phonecleaner2027.app.ui.theme.PhoneCleaner2027Theme
 
 class MainActivity : ComponentActivity() {
@@ -657,34 +656,57 @@ android.nonTransitiveRClass=true`,
   {
     path: '.github/workflows/build-apk.yml',
     language: 'yaml',
-    content: `name: Build Android APK
+    content: `name: Build and Release Android APK
 
 on:
   push:
     branches: [ "main" ]
+    tags: [ "v*" ]
   workflow_dispatch:
 
+permissions:
+  contents: write
+
 jobs:
-  build:
+  build-apk:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+
       - name: Set up JDK 17
         uses: actions/setup-java@v4
         with:
           java-version: '17'
           distribution: 'temurin'
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+
       - name: Setup Gradle
         uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.10.2'
-      - name: Build Debug APK
+
+      - name: Build Installable APK
         run: gradle :app:assembleDebug
-      - name: Upload APK Artifact
+
+      - name: Package Direct APK Filename
+        run: cp app/build/outputs/apk/debug/app-debug.apk PHONE-CLEANER-2027.apk
+
+      - name: Upload APK Workflow Artifact
         uses: actions/upload-artifact@v4
         with:
-          name: PHONE-CLEANER-2027-debug-apk
-          path: app/build/outputs/apk/debug/app-debug.apk`,
+          name: PHONE-CLEANER-2027-apk
+          path: PHONE-CLEANER-2027.apk
+
+      - name: Publish GitHub Release with Direct APK
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: \${{ startsWith(github.ref, 'refs/tags/') && github.ref_name || 'latest' }}
+          name: PHONE CLEANER 2027 (\${{ startsWith(github.ref, 'refs/tags/') && github.ref_name || 'Latest Build' }})
+          body: Direct installable Android APK for PHONE CLEANER 2027.
+          files: PHONE-CLEANER-2027.apk
+          prerelease: \${{ !startsWith(github.ref, 'refs/tags/') }}`,
   },
 ];
 
@@ -699,7 +721,7 @@ export async function downloadAndroidProjectZip(): Promise<void> {
 
   root.file(
     'README.md',
-    `# PHONE CLEANER 2027 — Native Android Project\n\n## Option 1: Android Studio\n1. Open this folder in Android Studio (JDK 17, compileSdk 35).\n2. Click Build > Build Bundle(s) / APK(s) > Build APK(s).\n\n## Option 2: GitHub Actions (No Local Android Studio Required)\n1. Push these files to a GitHub repository.\n2. Open the Actions tab and download the compiled PHONE-CLEANER-2027-debug-apk artifact.\n`
+    `# PHONE CLEANER 2027 — Native Android Project\n\n## Option 1: GitHub Release Direct APK Download\n1. Push these files to a GitHub repository (branch \`main\` or push tag \`v1.0.0\`).\n2. GitHub Actions automatically builds \`PHONE-CLEANER-2027.apk\` and attaches it directly to your GitHub Release for 1-click download.\n\n## Option 2: Android Studio\n1. Open this folder in Android Studio (JDK 17, compileSdk 35).\n2. Click Build > Build Bundle(s) / APK(s) > Build APK(s).\n`
   );
 
   const blob = await zip.generateAsync({ type: 'blob' });
