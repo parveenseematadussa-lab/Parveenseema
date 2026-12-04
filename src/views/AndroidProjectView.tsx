@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Download, Copy, Check, FileCode2, Info, ShieldCheck, Terminal } from 'lucide-react';
+import { Download, Copy, Check, FileCode2, Info, ShieldCheck, Terminal, ExternalLink } from 'lucide-react';
 import { Language } from '../types';
 import { getT } from '../i18n/translations';
 import {
@@ -16,19 +16,26 @@ export const AndroidProjectView: React.FC<AndroidProjectViewProps> = ({ lang }) 
   const [selectedIndex, setSelectedIndex] = useState(0);
   const [copied, setCopied] = useState(false);
   const [copiedPush, setCopiedPush] = useState(false);
-  const [repoSlug, setRepoSlug] = useState('parveenseematadussa/phone-cleaner-2027');
+  const [repoSlug, setRepoSlug] = useState('parveenseematadussa-lab/Parveenseema');
 
   const activeFile = ANDROID_PROJECT_FILES[selectedIndex];
 
-  const cleanRepo = repoSlug.trim().replace(/^https?:\/\/github\.com\//i, '').replace(/\.git$/i, '') || 'parveenseematadussa/phone-cleaner-2027';
+  const cleanRepo =
+    repoSlug
+      .trim()
+      .replace(/^https?:\/\/github\.com\//i, '')
+      .replace(/\.git$/i, '') || 'parveenseematadussa-lab/Parveenseema';
+
   const pushCommands = `git init
 git branch -M main
-git add .
+git add -A
 git commit -m "Release PHONE CLEANER 2027"
+git remote remove origin 2>/dev/null || true
 git remote add origin https://github.com/${cleanRepo}.git
+git pull origin main --allow-unrelated-histories -X ours --no-edit
 git push -u origin main
-git tag v1.0.0
-git push origin v1.0.0`;
+git tag -f v1.0.0
+git push -f origin v1.0.0`;
 
   const handleCopy = async () => {
     try {
@@ -123,7 +130,7 @@ git push origin v1.0.0`;
         </div>
       </div>
 
-      {/* GitHub Repo Push Helper for parveenseematadussa */}
+      {/* GitHub Repo Push Helper */}
       <div className="rounded-3xl bg-white dark:bg-[#0D1528] border border-slate-200 dark:border-slate-800 p-6 space-y-4">
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
           <div className="flex items-center gap-2.5">
@@ -132,18 +139,29 @@ git push origin v1.0.0`;
               {t.android.pushTitle}
             </h3>
           </div>
-          <button
-            type="button"
-            onClick={handleCopyPush}
-            className="min-h-[40px] inline-flex items-center gap-1.5 rounded-xl border border-slate-200 dark:border-slate-700 px-3.5 py-1.5 text-xs font-medium text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 whitespace-nowrap cursor-pointer"
-          >
-            {copiedPush ? (
-              <Check className="h-3.5 w-3.5 text-emerald-500" />
-            ) : (
-              <Copy className="h-3.5 w-3.5" />
-            )}
-            {copiedPush ? t.common.copied : t.common.copy}
-          </button>
+          <div className="flex flex-wrap items-center gap-2">
+            <a
+              href={`https://github.com/${cleanRepo}/releases`}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="min-h-[40px] inline-flex items-center gap-1.5 rounded-xl border border-slate-200 dark:border-slate-700 px-3.5 py-1.5 text-xs font-medium text-cyan-600 dark:text-cyan-400 hover:bg-slate-100 dark:hover:bg-slate-800 whitespace-nowrap"
+            >
+              <ExternalLink className="h-3.5 w-3.5" />
+              GitHub Releases
+            </a>
+            <button
+              type="button"
+              onClick={handleCopyPush}
+              className="min-h-[40px] inline-flex items-center gap-1.5 rounded-xl border border-slate-200 dark:border-slate-700 px-3.5 py-1.5 text-xs font-medium text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 whitespace-nowrap cursor-pointer"
+            >
+              {copiedPush ? (
+                <Check className="h-3.5 w-3.5 text-emerald-500" />
+              ) : (
+                <Copy className="h-3.5 w-3.5" />
+              )}
+              {copiedPush ? t.common.copied : t.common.copy}
+            </button>
+          </div>
         </div>
 
         <div>

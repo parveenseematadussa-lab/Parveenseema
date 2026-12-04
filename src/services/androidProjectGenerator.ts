@@ -748,15 +748,16 @@ jobs:
     content: `#!/usr/bin/env bash
 set -euo pipefail
 
-REPO_URL="\${1:-https://github.com/parveenseematadussa/phone-cleaner-2027.git}"
+REPO_URL="\${1:-https://github.com/parveenseematadussa-lab/Parveenseema.git}"
 TAG_NAME="\${2:-v1.0.0}"
 
 git init
 git branch -M main
-git add .
+git add -A
 git commit -m "Release PHONE CLEANER 2027"
 git remote remove origin 2>/dev/null || true
 git remote add origin "$REPO_URL"
+git pull origin main --allow-unrelated-histories -X ours --no-edit || true
 git push -u origin main
 git tag -f "$TAG_NAME"
 git push -f origin "$TAG_NAME"
@@ -806,7 +807,7 @@ export async function downloadAndroidProjectZip(): Promise<void> {
 
   root.file(
     'README.md',
-    `# PHONE CLEANER 2027 — Native Android & Google Play Project\n\n## 1. Direct APK & Play Store AAB via GitHub Release (parveenseematadussa)\n- Unzip and run \`bash push-to-github.sh https://github.com/parveenseematadussa/YOUR_REPO.git v1.0.0\`.\n- GitHub Actions automatically compiles \`PHONE-CLEANER-2027.apk\` and publishes it to your GitHub Releases.\n- Add \`ANDROID_KEYSTORE_BASE64\`, \`KEYSTORE_PASSWORD\`, \`KEY_ALIAS\`, and \`KEY_PASSWORD\` secrets to also attach \`PHONE-CLEANER-2027-playstore.aab\`.\n\n## 2. Android Studio\n- Open this folder in Android Studio (JDK 17, compileSdk 35).\n- For APK: **Build > Build APK(s)**.\n- For Google Play: **Build > Generate Signed Bundle / APK > Android App Bundle**.\n`
+    `# PHONE CLEANER 2027 — Native Android & Google Play Project\n\n## 1. Direct APK & Play Store AAB via GitHub Release\n- Repository: https://github.com/parveenseematadussa-lab/Parveenseema\n- Releases: https://github.com/parveenseematadussa-lab/Parveenseema/releases\n- Unzip and run \`bash push-to-github.sh\`.\n- GitHub Actions automatically compiles \`PHONE-CLEANER-2027.apk\` and publishes it to your GitHub Releases.\n- Add \`ANDROID_KEYSTORE_BASE64\`, \`KEYSTORE_PASSWORD\`, \`KEY_ALIAS\`, and \`KEY_PASSWORD\` secrets to also attach \`PHONE-CLEANER-2027-playstore.aab\`.\n\n## 2. Android Studio\n- Open this folder in Android Studio (JDK 17, compileSdk 35).\n- For APK: **Build > Build APK(s)**.\n- For Google Play: **Build > Generate Signed Bundle / APK > Android App Bundle**.\n`
   );
 
   const blob = await zip.generateAsync({ type: 'blob' });
